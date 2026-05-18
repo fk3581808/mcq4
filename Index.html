@@ -1,0 +1,230 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz made by MD Farhan</title>
+    <!-- Tailwind CSS for rapid, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0fdf4;
+            background-image: radial-gradient(#dcfce7 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05);
+        }
+
+        .option-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-origin: center;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .correct {
+            background-color: #ecfdf5 !important;
+            border-color: #10b981 !important;
+            color: #047857 !important;
+            animation: pop 0.4s ease;
+        }
+
+        .wrong {
+            background-color: #fef2f2 !important;
+            border-color: #ef4444 !important;
+            color: #b91c1c !important;
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        .progress-bar-fill {
+            transition: width 0.5s ease-out;
+        }
+
+        /* Particle Animations */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: shoot 1s ease-out forwards;
+            font-size: 2rem;
+            z-index: 1000;
+        }
+
+        @keyframes shoot {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+            80% { opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(1.5); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Particle Container -->
+    <div id="particle-container" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+
+    <!-- Header -->
+    <header class="w-full p-4 md:p-6 flex justify-between items-center max-w-5xl mx-auto">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-200">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+            </div>
+            <h1 class="text-xl md:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-emerald-500">
+                Quiz made by MD Farhan
+            </h1>
+        </div>
+        <div class="bg-white px-4 py-2 rounded-full shadow-sm border border-slate-100 font-semibold text-slate-600 flex items-center gap-2">
+            Score: <span id="score-display" class="text-indigo-600">0</span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        <div class="w-full max-w-3xl">
+            
+            <!-- Quiz Container -->
+            <div id="quiz-container" class="glass-card rounded-3xl p-6 md:p-10 relative overflow-hidden">
+                
+                <!-- Progress Bar -->
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-slate-100">
+                    <div id="progress-bar" class="progress-bar-fill h-full bg-gradient-to-r from-indigo-500 to-emerald-400 w-0"></div>
+                </div>
+
+                <!-- Header info -->
+                <div class="flex justify-between items-center mb-8 mt-2">
+                    <span class="text-sm font-semibold tracking-wider text-slate-400 uppercase" id="question-counter">
+                        Question 1 of 60
+                    </span>
+                </div>
+
+                <!-- Question -->
+                <h2 id="question-text" class="text-2xl md:text-3xl font-bold leading-snug text-slate-800 mb-8">
+                    Loading question...
+                </h2>
+
+                <!-- Options Grid -->
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                    <!-- Buttons generated by JS -->
+                </div>
+
+                <!-- Action Area -->
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t border-slate-100 min-h-[60px]">
+                    <div id="action-left" class="flex gap-2 w-full sm:w-auto">
+                        <button id="prev-btn" class="w-full sm:w-auto text-slate-500 hover:text-indigo-600 font-medium flex items-center justify-center gap-2 transition-colors px-4 py-2 rounded-lg hover:bg-indigo-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                            Previous
+                        </button>
+                        <button id="show-answer-btn" class="hidden w-full sm:w-auto text-slate-500 hover:text-emerald-600 font-medium flex items-center justify-center gap-2 transition-colors px-4 py-2 rounded-lg hover:bg-emerald-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            Show Answer
+                        </button>
+                    </div>
+                    <div id="action-right" class="w-full sm:w-auto">
+                        <button id="next-btn" class="w-full sm:w-auto bg-slate-500 hover:bg-slate-600 text-white font-semibold py-3 px-8 rounded-xl shadow-lg shadow-slate-200 transition-all transform hover:scale-105 flex items-center justify-center gap-2">
+                            <span id="next-btn-text">Skip Question</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Container -->
+            <div id="results-container" class="hidden glass-card rounded-3xl p-8 md:p-12 text-center relative overflow-hidden">
+                <div class="w-24 h-24 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <svg class="text-indigo-600" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg>
+                </div>
+                <h2 class="text-3xl font-bold text-slate-800 mb-4">Quiz Completed!</h2>
+                <p class="text-lg text-slate-600 mb-8">Great job finishing the revision by MD Farhan.</p>
+                
+                <div class="inline-block bg-slate-50 border border-slate-100 rounded-2xl p-6 mb-8 shadow-inner">
+                    <div class="text-sm font-semibold tracking-wider text-slate-400 uppercase mb-2">Final Score</div>
+                    <div class="text-5xl font-bold text-indigo-600"><span id="final-score">0</span><span id="total-score-text" class="text-2xl text-slate-400">/60</span></div>
+                </div>
+
+                <button onclick="restartQuiz()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-4 px-10 rounded-xl shadow-lg transition-all transform hover:scale-105 w-full sm:w-auto flex items-center justify-center gap-2 mx-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    Restart Quiz
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Formatted MCQs for the MD Farhan Quiz
+        const questions = [
+            { question: "First step in new product development is _____", options: ["product development", "idea generation", "idea screening", "test marketing"], answer: "idea generation" },
+            { question: "The primary purpose of brainstorming is _____", options: ["generating single solution", "evaluating ideas critically", "generating wide range of ideas", "implementing ideas immediately"], answer: "generating wide range of ideas" },
+            { question: "The term product life cycle describes the period of time between the introduction of a product to the market and its removal from the shelves.", options: ["True", "False"], answer: "True" },
+            { question: "The generic product development process consists of _____ phases.", options: ["two", "three", "four", "six"], answer: "six" },
+            { question: "ISO stands for the _____", options: ["international system", "international system organization", "international organization for standardization", "Indian standard organization"], answer: "international organization for standardization" },
+            { question: "Environmental factors refer to understand that companies will reduce the release of _____ that endanger the earth.", options: ["water", "waste", "production", "pollutants"], answer: "pollutants" },
+            { question: "_____ is a design tool that assists designers automatically to identify the optimal design from a number of possible options.", options: ["iteration", "Optimization", "aesthetic", "morphology"], answer: "Optimization" },
+            { question: "The process of determining the worst design is called optimization.", options: ["True", "False"], answer: "False" },
+            { question: "Reliability is the _____ that a _____ will continue to work normally over a specified interval of time.", options: ["probability, product", "time, perform", "probability, perform", "time, product"], answer: "probability, product" },
+            { question: "In DMAIC process D stands for _____ and A stands for _____", options: ["delete, along", "design, analyze", "design, along", "delete, analyze"], answer: "design, analyze" },
+            { question: "The method which involves breaking down a problem into smaller components and analyzing them separately is known as _____", options: ["SWOT analysis", "Morphological analysis", "PEST analysis", "Scenario analysis"], answer: "Morphological analysis" },
+            { question: "Brainstorming sessions are most effective when participants are encouraged to criticize and evaluate ideas during the session.", options: ["True", "False"], answer: "False" },
+            { question: "Characteristics of successful product development do not include market saturation.", options: ["True", "False"], answer: "True" },
+            { question: "Design by _____ involves creating entirely new products or solutions that significantly differ from existing ones.", options: ["evolution", "imitation", "innovation", "adaptation"], answer: "innovation" },
+            { question: "Customer need identification does involve understanding the wants and desires of target customers.", options: ["True", "False"], answer: "True" },
+            { question: "The role of aesthetics in design includes enhancing _____ and _____ appeal.", options: ["functionality and emotional", "cost-effectiveness and safety", "functionality and safety", "cost-effectiveness and emotional"], answer: "functionality and emotional" },
+            { question: "Six sigma and design for six sigma focus on reducing errors and defects in product design.", options: ["True", "False"], answer: "True" },
+            { question: "Concurrent engineering deals with carrying out the _____ and _____ activities at the same time while designing the product.", options: ["design and manufacturing", "design and sales", "manufacturing and re-engineering", "re-engineering and sales"], answer: "design and manufacturing" },
+            { question: "Product development emphasizes the _____ process of creating new products, while design focuses on the aesthetic and functional aspects.", options: ["Sequential", "Collaborative", "Cyclical", "Iterative"], answer: "Collaborative" },
+            { question: "_____ is crucial to consider during the manufacturing stage of product development.", options: ["Market demand", "Safety regulations", "Competitor analysis", "Ideation"], answer: "Safety regulations" },
+            { question: "The elements of Product-market mix involve Product, price, _____ and _____", options: ["process and packaging", "promotion and place", "packaging and place", "process and promotion"], answer: "promotion and place" },
+            { question: "Match the following: A) Core product B) Augmented product \n 1. Tangible attributes \n 2. Basic need-satisfying benefits \n 3. Additional features", options: ["A → 1, B → 2", "A → 2, B → 3", "A → 3, B → 1", "A → 2, B → 1"], answer: "A → 2, B → 3" },
+            { question: "Product analysis involves evaluating only the tangible aspects of a product.", options: ["True", "False"], answer: "False" },
+            { question: "One of the challenges of product development is overcoming _____ and _____ constraints.", options: ["Production and Pricing", "Marketing and Profit", "Production and Marketing", "Pricing and Profit"], answer: "Production and Marketing" },
+            { question: "Environmental factors in product design involve considerations such as _____ and _____ impact.", options: ["Production cost and Target audience", "Energy and waste", "Energy and Target audience", "Production cost and waste"], answer: "Energy and waste" },
+            { question: "Economic considerations play a crucial role in determining the _____ and _____ of a product.", options: ["Aesthetics and Waste", "Pricing and Viability", "Aesthetics and Pricing", "Waste and Viability"], answer: "Pricing and Viability" },
+            { question: "_____ is the process of creating a new product by making incremental improvements over existing designs.", options: ["Product design", "Design by evolution", "Design by innovation", "Design by imitation"], answer: "Design by evolution" },
+            { question: "Rapid Prototyping is particularly useful in _____ industries where time-to-market is critical.", options: ["Slow-paced", "Highly competitive", "Low-tech", "Traditional"], answer: "Highly competitive" },
+            { question: "Similitude and scale models are not useful for understanding how a product will behave under different conditions.", options: ["True", "False"], answer: "False" },
+            { question: "Decision making and _____ are integral parts of the product design process.", options: ["adaptation", "imitation", "iteration", "innovation"], answer: "iteration" },
+            { question: "In the _____ stage of product life cycle the demand goes up, size of the market expands, sales and profits increases.", options: ["growth", "maturity", "decline", "introduction"], answer: "growth" },
+            { question: "Match: \n 1. Morphological Analysis \n 2. Brainstorming \n Options: \n A. Idea generation method \n B. Systematic approach to design", options: ["Morphological Analysis → A, Brainstorming → B", "Morphological Analysis → B, Brainstorming → A", "Morphological Analysis → C, Brainstorming → B", "None of these"], answer: "Morphological Analysis → B, Brainstorming → A" },
+            { question: "_____ and _____ competition are two major challenges in product development.", options: ["demand and consumer", "cost and market", "demand and cost", "market and consumer"], answer: "cost and market" },
+            { question: "The decline stage of a product life cycle means immediate discontinuation of product.", options: ["True", "False"], answer: "False" },
+            { question: "Design by _____ refers to the gradual improvement of a product through continuous modifications.", options: ["innovation", "imitation", "evolution", "adaptation"], answer: "evolution" },
+            { question: "Morphology of design includes concept generation and refinement.", options: ["True", "False"], answer: "True" },
+            { question: "Optimization in design aims to achieve the best balance between _____ and _____", options: ["demand and cost", "performance and design", "performance and cost", "demand and design"], answer: "performance and cost" },
+            { question: "Six sigma aims to improve product _____ by reducing defects and variations.", options: ["cost", "quality", "defects", "performance"], answer: "quality" },
+            { question: "Reliability engineering is only concerned with aesthetics.", options: ["True", "False"], answer: "False" },
+            { question: "_____ focuses on the alignment and arrangement of elements in a product's design.", options: ["Aesthetics", "Proximity", "Contrast", "Balance"], answer: "Proximity" },
+            { question: "The expected qualities of a product are:", options: ["it satisfies the needs and expectations of the customer", "it has a pleasing appearance and handles well", "it has high reliability and functions safely over its intended life", "all of these"], answer: "all of these" },
+            { question: "The following is the preliminary stage of Production planning:", options: ["Capacity planning", "Material requirements planning", "Product development and design", "Scheduling"], answer: "Product development and design" },
+            { question: "The ultimate objective of the producers is:", options: ["To provide a new look", "To monopolize the market", "Utilizing existing manpower", "none of these"], answer: "To monopolize the market" },
+            { question: "The term PLC stand for:", options: ["Production life cycle", "Product life cycle", "Production long cycle", "All of these"], answer: "Product life cycle" },
+            { question: "Color and size of the product, brand and packaging are considered as:", options: ["Chemical features of product", "Product designing", "Product manufacturer", "Physical features of product"], answer: "Physical features of product" },
+            { question: "The first step in levels of product is:", options: ["generic product", "core product", "augmented product", "none of these"], answer: "core product" },
+            { question: "ISO 14000 standards are for the:", options: ["Quality Management System", "Environmental Management System", "Supply chain", "Administration"], answer: "Environmental Management System" },
+    
