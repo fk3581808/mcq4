@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -227,4 +226,276 @@
             { question: "Color and size of the product, brand and packaging are considered as:", options: ["Chemical features of product", "Product designing", "Product manufacturer", "Physical features of product"], answer: "Physical features of product" },
             { question: "The first step in levels of product is:", options: ["generic product", "core product", "augmented product", "none of these"], answer: "core product" },
             { question: "ISO 14000 standards are for the:", options: ["Quality Management System", "Environmental Management System", "Supply chain", "Administration"], answer: "Environmental Management System" },
-    
+            { question: "Factors that affect design:", options: ["Customer Requirements", "Functionality", "Cost", "all of these"], answer: "all of these" },
+            { question: "First step in decision-making process is:", options: ["collect information", "identify the alternatives", "identify the problem", "implement the action"], answer: "identify the problem" },
+            { question: "Marketing mix refers to:", options: ["company uses to promote its product in the market", "company uses to sell the product", "company uses to repair its product", "None of these"], answer: "company uses to promote its product in the market" },
+            { question: "When market reach to its saturation, the producers begin to leave the market due to:", options: ["poor margin", "decline stage", "market penetration", "marketing strategy development"], answer: "decline stage" },
+            { question: "The objective of _____ is to achieve better performance at a lower cost.", options: ["Quality function development", "Effective product design", "Value Engineering", "continuous improvement"], answer: "Value Engineering" },
+            { question: "Rapid Prototyping is a unique technique _____ for the development of new products.", options: ["reduce the lead time", "reduce the costs", "both (A) and (B)", "none of these"], answer: "both (A) and (B)" },
+            { question: "Which of the following is the last step of the rapid prototyping process?", options: ["3D Modeling", "Post-processing", "Building", "Data Conversion"], answer: "Post-processing" },
+            { question: "Which of the following is not a phase of the Six Sigma DMAIC process?", options: ["Define", "Measure", "Implement", "Analyze"], answer: "Implement" },
+            { question: "What is the primary goal of the Six Sigma methodology?", options: ["To reduce costs", "To reduce defects", "To improve customer satisfaction", "To increase efficiency"], answer: "To reduce defects" },
+            { question: "AIDA stands for:", options: ["Analysis of internal decision areas", "Analysis of interconnected decision areas", "Analyzed of interconnected directional areas", "none of these"], answer: "none of these" },
+            { question: "The products enter maturity stage when:", options: ["Decrease in profit", "sale starts growing", "increase in sale", "sales stop growing and demand stabilizes"], answer: "sales stop growing and demand stabilizes" },
+            { question: "For the develop of superior products company must understand:", options: ["consumer", "market", "competitors", "all of these"], answer: "all of these" },
+            { question: "DPMO stands for:", options: ["describe per million opportunities", "defects per million opportunities", "defects per maximum opportunities", "none of these"], answer: "defects per million opportunities" }
+        ];
+
+        // State variables
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+        let userAnswers = [];
+
+        // DOM Elements
+        const questionCounterEl = document.getElementById('question-counter');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsGridEl = document.getElementById('options-grid');
+        const showAnswerBtn = document.getElementById('show-answer-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const nextBtnText = document.getElementById('next-btn-text');
+        const scoreDisplayEl = document.getElementById('score-display');
+        const progressBarEl = document.getElementById('progress-bar');
+        const particleContainer = document.getElementById('particle-container');
+        
+        const quizContainer = document.getElementById('quiz-container');
+        const resultsContainer = document.getElementById('results-container');
+        const finalScoreEl = document.getElementById('final-score');
+        const totalScoreTextEl = document.getElementById('total-score-text');
+
+        function initQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers = new Array(questions.length).fill(null);
+            totalScoreTextEl.textContent = `/${questions.length}`;
+            updateScore();
+            quizContainer.classList.remove('hidden');
+            resultsContainer.classList.add('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            hasAnswered = userAnswers[currentQuestionIndex] !== null;
+            const currentQuestion = questions[currentQuestionIndex];
+            
+            // Update UI Counters
+            questionCounterEl.textContent = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+            const progressPercentage = ((currentQuestionIndex) / questions.length) * 100;
+            progressBarEl.style.width = `${progressPercentage}%`;
+            
+            // Manage Previous Button State
+            prevBtn.disabled = currentQuestionIndex === 0;
+
+            // Manage Skip/Next Button Text
+            nextBtn.classList.remove('hidden');
+            nextBtnText.textContent = hasAnswered ? 'Next Question' : 'Skip Question';
+            if (!hasAnswered) {
+                nextBtn.classList.replace('bg-indigo-600', 'bg-slate-500');
+                nextBtn.classList.replace('hover:bg-indigo-700', 'hover:bg-slate-600');
+                nextBtn.classList.replace('shadow-indigo-200', 'shadow-slate-200');
+            } else {
+                nextBtn.classList.replace('bg-slate-500', 'bg-indigo-600');
+                nextBtn.classList.replace('hover:bg-slate-600', 'hover:bg-indigo-700');
+                nextBtn.classList.replace('shadow-slate-200', 'shadow-indigo-200');
+            }
+            
+            // Set Question Text
+            questionTextEl.innerHTML = currentQuestion.question.replace(/\n/g, '<br>');
+            
+            // Clear previous options and hide buttons
+            optionsGridEl.innerHTML = '';
+            showAnswerBtn.classList.add('hidden');
+
+            // Render Options
+            currentQuestion.options.forEach(optionText => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-left p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50 font-medium text-slate-700 flex justify-between items-center group';
+                
+                btn.innerHTML = `
+                    <span class="pointer-events-none">${optionText}</span>
+                    <span class="icon-container w-6 h-6 rounded-full border-2 border-slate-200 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity min-w-[24px]"></span>
+                `;
+                
+                btn.onclick = (e) => selectOption(btn, optionText, currentQuestion.answer, e);
+                optionsGridEl.appendChild(btn);
+
+                // Restore state if previously answered
+                if (hasAnswered) {
+                    btn.disabled = true;
+                    btn.classList.add('cursor-not-allowed', 'opacity-70');
+                    btn.classList.remove('hover:border-indigo-400', 'hover:bg-indigo-50');
+
+                    const iconContainer = btn.querySelector('.icon-container');
+                    
+                    if (optionText === currentQuestion.answer && userAnswers[currentQuestionIndex] === currentQuestion.answer) {
+                        // Mark correct answer if they got it right
+                        btn.classList.remove('opacity-70');
+                        btn.classList.add('correct');
+                        iconContainer.classList.remove('border-slate-200', 'opacity-0');
+                        iconContainer.classList.add('opacity-100', 'border-transparent');
+                        iconContainer.innerHTML = `<svg class="text-green-600" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+                    } else if (optionText === userAnswers[currentQuestionIndex]) {
+                        // Mark user's wrong answer
+                        btn.classList.remove('opacity-70');
+                        btn.classList.add('wrong');
+                        iconContainer.classList.remove('border-slate-200', 'opacity-0');
+                        iconContainer.classList.add('opacity-100', 'border-transparent');
+                        iconContainer.innerHTML = `<svg class="text-red-600" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+                        
+                        showAnswerBtn.classList.remove('hidden');
+                    }
+                }
+            });
+        }
+
+        function triggerParticles(e, isCorrect) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            const count = isCorrect ? 5 : 18;
+            const emoji = isCorrect ? '🏆' : '🍭';
+
+            for (let i = 0; i < count; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.textContent = emoji;
+                
+                // Random angle and distance
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 80 + Math.random() * 150; 
+                
+                const tx = `${Math.cos(angle) * distance}px`;
+                const ty = `${Math.sin(angle) * distance}px`;
+                
+                particle.style.left = `${centerX}px`;
+                particle.style.top = `${centerY}px`;
+                particle.style.setProperty('--tx', tx);
+                particle.style.setProperty('--ty', ty);
+                
+                particleContainer.appendChild(particle);
+                
+                // Clean up DOM after animation finishes
+                setTimeout(() => particle.remove(), 1000);
+            }
+        }
+
+        function selectOption(selectedBtn, selectedText, correctText, e) {
+            if (hasAnswered) return;
+            hasAnswered = true;
+            userAnswers[currentQuestionIndex] = selectedText;
+
+            const isCorrect = selectedText === correctText;
+            
+            // Trigger animation
+            triggerParticles(e, isCorrect);
+
+            const allButtons = optionsGridEl.querySelectorAll('button');
+            
+            // Disable all buttons
+            allButtons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.add('cursor-not-allowed', 'opacity-70');
+                btn.classList.remove('hover:border-indigo-400', 'hover:bg-indigo-50');
+            });
+
+            const iconContainer = selectedBtn.querySelector('.icon-container');
+            iconContainer.classList.remove('border-slate-200', 'opacity-0');
+            iconContainer.classList.add('opacity-100', 'border-transparent');
+
+            if (isCorrect) {
+                // Correct styling
+                selectedBtn.classList.remove('opacity-70');
+                selectedBtn.classList.add('correct');
+                iconContainer.innerHTML = `<svg class="text-green-600" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+                
+                // Only increment score if they are answering it for the first time natively
+                score++;
+                updateScore();
+            } else {
+                // Wrong styling
+                selectedBtn.classList.remove('opacity-70');
+                selectedBtn.classList.add('wrong');
+                iconContainer.innerHTML = `<svg class="text-red-600" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+                
+                // Show the "Show Answer" button since they got it wrong
+                showAnswerBtn.classList.remove('hidden');
+            }
+
+            // Always show the next button once an option is picked
+            nextBtn.classList.remove('hidden');
+            nextBtnText.textContent = 'Next Question';
+            nextBtn.classList.replace('bg-slate-500', 'bg-indigo-600');
+            nextBtn.classList.replace('hover:bg-slate-600', 'hover:bg-indigo-700');
+            nextBtn.classList.replace('shadow-slate-200', 'shadow-indigo-200');
+            
+            // Scroll next button into view on mobile
+            if(window.innerWidth < 768) {
+                setTimeout(() => {
+                    nextBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 100);
+            }
+        }
+
+        // Handle "Show Answer" button click
+        showAnswerBtn.addEventListener('click', () => {
+            const currentQuestion = questions[currentQuestionIndex];
+            const allButtons = optionsGridEl.querySelectorAll('button');
+            
+            allButtons.forEach(btn => {
+                const spanText = btn.querySelector('span.pointer-events-none').textContent;
+                if (spanText === currentQuestion.answer) {
+                    btn.classList.remove('opacity-70', 'wrong');
+                    btn.classList.add('correct');
+                    
+                    const iconContainer = btn.querySelector('.icon-container');
+                    iconContainer.classList.remove('opacity-0', 'border-slate-200');
+                    iconContainer.classList.add('opacity-100', 'border-transparent');
+                    iconContainer.innerHTML = `<svg class="text-green-600" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+                }
+            });
+            
+            // Hide the button after it's been used
+            showAnswerBtn.classList.add('hidden');
+        });
+
+        // Handle Prev Button
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                loadQuestion();
+            }
+        });
+
+        // Handle Next Button
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        });
+
+        function updateScore() {
+            scoreDisplayEl.textContent = score;
+        }
+
+        function showResults() {
+            quizContainer.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+            finalScoreEl.textContent = score;
+            progressBarEl.style.width = '100%';
+        }
+
+        function restartQuiz() {
+            initQuiz();
+        }
+
+        // Start the application
+        initQuiz();
+
+    </script>
+</body>
+</html>
